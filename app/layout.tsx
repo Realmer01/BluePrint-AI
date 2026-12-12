@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "BlueprintAI | AI-Powered Wireframe to Code Converter",
-  description: "Convert wireframes into production-ready React + Tailwind CSS code instantly using AI. Powered by Gemma & Qwen via OpenRouter.",
+  description: "Convert wireframes into production-ready React + Tailwind CSS code instantly using AI. Powered by free AI models via OpenRouter.",
 };
 const outift = Outfit({ subsets: ['latin'] })
 export default function RootLayout({

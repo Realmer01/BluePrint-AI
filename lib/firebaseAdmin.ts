@@ -10,6 +10,12 @@ export interface AuthUser {
     name: string
 }
 
+// Email/password accounts allowed in (comma-separated). Anyone can create an email/password account
+// through Firebase's public API once that provider is enabled for /test-login, so only these test
+// accounts are trusted. Server-only, read at runtime.
+const testLoginEmails = (process.env.TEST_LOGIN_EMAILS ?? '')
+    .split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
+
 // Returns the signed-in user from the "Authorization: Bearer <Firebase ID token>" header, or null
 export async function getAuthUser(req: Request): Promise<AuthUser | null> {
     const header = req.headers.get('authorization') ?? '';
@@ -17,6 +23,11 @@ export async function getAuthUser(req: Request): Promise<AuthUser | null> {
     try {
         const decoded = await getAuth(adminApp).verifyIdToken(header.slice(7));
         if (!decoded.email) return null;
+        if (decoded.firebase?.sign_in_provider === 'password') {
+            if (!testLoginEmails.includes(decoded.email.toLowerCase())) return null;
+        } else if (!decoded.email_verified) {
+            return null; // Google accounts are always verified
+        }
         return { email: decoded.email, name: decoded.name ?? decoded.email.split('@')[0] };
     } catch {
         return null;
