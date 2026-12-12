@@ -1,9 +1,20 @@
-import { getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { NextResponse } from 'next/server';
 
-// Verifying ID tokens only needs the project ID (Google's public keys), no service account
-const adminApp = getApps()[0] ?? initializeApp({ projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID });
+// Firebase ID tokens are verified against Google's public keys, the way Firebase documents for
+// third-party JWT libraries. firebase-admin did the same, but its jwks-rsa dependency require()s the
+// ESM-only jose at runtime, which crashes on Vercel; importing jose here lets Next bundle it.
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+const googleKeys = createRemoteJWKSet(
+    new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
+
+interface FirebaseClaims extends JWTPayload {
+    email?: string,
+    email_verified?: boolean,
+    name?: string,
+    auth_time?: number,
+    firebase?: { sign_in_provider?: string }
+}
 
 export interface AuthUser {
     email: string,
@@ -19,9 +30,17 @@ const testLoginEmails = (process.env.TEST_LOGIN_EMAILS ?? '')
 // Returns the signed-in user from the "Authorization: Bearer <Firebase ID token>" header, or null
 export async function getAuthUser(req: Request): Promise<AuthUser | null> {
     const header = req.headers.get('authorization') ?? '';
-    if (!header.startsWith('Bearer ')) return null;
+    if (!header.startsWith('Bearer ') || !projectId) return null;
     try {
-        const decoded = await getAuth(adminApp).verifyIdToken(header.slice(7));
+        // Checks the RS256 signature, expiry, audience and issuer
+        const { payload: decoded } = await jwtVerify<FirebaseClaims>(header.slice(7), googleKeys, {
+            algorithms: ['RS256'],
+            audience: projectId,
+            issuer: `https://securetoken.google.com/${projectId}`,
+        });
+        // Firebase also requires a user ID, and issue/sign-in times that aren't in the future
+        const now = Date.now() / 1000;
+        if (!decoded.sub || (decoded.iat ?? Infinity) > now + 60 || (decoded.auth_time ?? Infinity) > now + 60) return null;
         if (!decoded.email) return null;
         if (decoded.firebase?.sign_in_provider === 'password') {
             if (!testLoginEmails.includes(decoded.email.toLowerCase())) return null;
