@@ -46,14 +46,14 @@ export default {
 - Reply with only the code in a single \`\`\`jsx block and no explanation.
 `,
 
-    // Free OpenRouter vision models, tested Oct 2026. Gemma 4 and dots-3 were dropped: Gemma's free
-    // endpoint was rate-limited on every try and dots-3 spends its whole budget reasoning.
+    // Free OpenRouter vision models, tested Dec 2026. Qwen 3.8 was removed from OpenRouter, Gemma 4's
+    // free endpoint is rate-limited on most tries and dots-3 spends its whole budget reasoning.
     AiModelList: [
         {
-            name: 'Qwen 3.8 27B (Alibaba)',
-            icon: '/qwen.svg',
-            modelName: 'qwen/qwen3.8-27b:free',
-            hint: 'Fast, recommended'
+            name: 'Muse Ember 1.1 (Meta)',
+            icon: '/meta.svg',
+            modelName: 'meta/muse-ember-1.1:free',
+            hint: 'Recommended, about a minute'
         },
         {
             name: 'Nemotron 3 Nano Omni (NVIDIA)',

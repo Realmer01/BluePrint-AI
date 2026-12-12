@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { SandpackCodeEditor, SandpackLayout, SandpackPreview, SandpackProvider, useSandpack } from "@codesandbox/sandpack-react";
 import Constants from '@/data/Constants';
 import { aquaBlue } from "@codesandbox/sandpack-themes";
@@ -94,21 +94,24 @@ function Toolbar({ savedCode, onSave, onCodeChange, view, setView, device, setDe
     )
 }
 
+// Sandpack resets the editor whenever `files` or `customSetup` is a new object, so both must keep
+// the same identity across re-renders or every keystroke gets undone
+const SETUP = {
+    template: 'react' as const,
+    theme: aquaBlue,
+    customSetup: { dependencies: { ...Constants.DEPENDANCY } },
+    options: { externalResources: ["https://cdn.tailwindcss.com"] },
+};
+
 function CodeEditor({ codeResp, isReady, onSave, onCodeChange, fileName = 'blueprint-page' }: any) {
     const [view, setView] = useState<View>('split');
     const [device, setDevice] = useState<Device>('desktop');
-
-    const setup = {
-        template: 'react' as const,
-        theme: aquaBlue,
-        customSetup: { dependencies: { ...Constants.DEPENDANCY } },
-        options: { externalResources: ["https://cdn.tailwindcss.com"] },
-    };
+    const files = useMemo(() => ({ "/App.js": { code: `${codeResp}`, active: true } }), [codeResp]);
 
     // While the code streams in there's nothing to run yet, so only show the editor
     if (!isReady) {
         return (
-            <SandpackProvider {...setup} files={{ "/App.js": { code: `${codeResp}`, active: true } }}>
+            <SandpackProvider {...SETUP} files={files}>
                 <SandpackLayout>
                     <SandpackCodeEditor showTabs={true} style={{ height: HEIGHT }} />
                 </SandpackLayout>
@@ -117,7 +120,7 @@ function CodeEditor({ codeResp, isReady, onSave, onCodeChange, fileName = 'bluep
     }
 
     return (
-        <SandpackProvider {...setup} files={{ "/App.js": { code: `${codeResp}`, active: true } }}>
+        <SandpackProvider {...SETUP} files={files}>
             <Toolbar savedCode={codeResp} onSave={onSave} onCodeChange={onCodeChange}
                 view={view} setView={setView} device={device} setDevice={setDevice} fileName={toFileSlug(fileName)} />
             {/* Both panes stay mounted so switching views keeps edits and the running preview */}
