@@ -88,6 +88,8 @@ BlueprintAI is a full-stack AI app that turns wireframe images into **React + Ta
 
    Once Email/Password is enabled, anyone can create an account through Firebase's public API, so the server only accepts email/password accounts listed in `TEST_LOGIN_EMAILS`. Google accounts are not affected. On Vercel, set both variables for the deployment you test (ideally Preview only) and redeploy.
 
+   Test runs use credits too. To give an account more, run `npm run add-credits -- <email> [credits]` (default 10). It updates the database in `.env.local`, and the account must have signed in once. The daily refill never lowers a balance above 3.
+
 ---
 
 ## Usage Guide
